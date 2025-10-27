@@ -1451,8 +1451,6 @@ class WCS(GWCSAPIMixin):
 
     def __str__(self):
         from astropy.table import Table
-
-        col1 = [step.frame for step in self._pipeline]
         col2 = []
         for item in self._pipeline[: -1]:
             model = item.transform
