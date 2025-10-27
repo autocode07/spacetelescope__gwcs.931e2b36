@@ -3178,9 +3178,11 @@ class Step:
 
     @property
     def frame_name(self):
+        """Return the name of the frame."""
         if isinstance(self.frame, str):
             return self.frame
-        return self.frame.name
+        else:
+            return self.frame.name
 
     def __getitem__(self, ind):
         warnings.warn("Indexing a WCS.pipeline step is deprecated. "
