@@ -68,7 +68,7 @@ class Region:
         """
 
 
-class Polygon(Region):
+class Polygon():
     """
     Represents a 2D polygon region with multiple vertices.
 
