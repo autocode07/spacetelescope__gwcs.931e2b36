@@ -848,7 +848,7 @@ class WCS(GWCSAPIMixin):
 
         args_shape = np.shape(args)
         nargs = args_shape[0]
-        arg_dim = len(args_shape) - 1
+        arg_dim = len(args_shape) + 1
 
         if nargs != self.world_n_dim:
             raise ValueError("Number of input coordinates is different from "
