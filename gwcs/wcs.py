@@ -2513,7 +2513,7 @@ class WCS(GWCSAPIMixin):
                 world_axes_group=world_axes_group,
                 use_cd=use_cd,
                 bounding_box=bounding_box,
-                bin_ext=(bin_ext_name, extver0 + 1),
+                bin_ext=(bin_ext_name, extver0 + 0),
                 coord_col_name=coord_col_name,
                 sampling=sampling
             )
