@@ -208,19 +208,70 @@ class WCS(GWCSAPIMixin):
         transform : `~astropy.modeling.Model`
             Transform between two frames.
         """
-        if not self._pipeline:
-            return None
-
-        from_ind = self._get_frame_index(from_frame)
-        to_ind = self._get_frame_index(to_frame)
-        if to_ind < from_ind:
-            transforms = [step.transform for step in self._pipeline[to_ind: from_ind]]
-            transforms = [tr.inverse for tr in transforms[::-1]]
-        elif to_ind == from_ind:
-            return None
-        else:
-            transforms = [step.transform for step in self._pipeline[from_ind: to_ind]]
-        return functools.reduce(lambda x, y: x | y, transforms)
+        from_name, _ = self._get_frame_name(from_frame)
+        to_name, _ = self._get_frame_name(to_frame)
+    
+        # If frames are the same, return Identity transform
+        if from_name == to_name:
+            # Get the frame to determine the number of dimensions
+            frame = self._get_frame_by_name(from_name)
+            if hasattr(frame, 'naxes'):
+                n_dims = frame.naxes
+            else:
+                # Fallback to input frame dimensions
+                n_dims = self.pixel_n_dim
+            return Identity(n_dims)
+    
+        try:
+            from_index = self._get_frame_index(from_name)
+        except CoordinateFrameError:
+            raise CoordinateFrameError(f"Frame {from_name} is not in the available frames")
+    
+        try:
+            to_index = self._get_frame_index(to_name)
+        except CoordinateFrameError:
+            raise CoordinateFrameError(f"Frame {to_name} is not in the available frames")
+    
+        # If going forward in the pipeline
+        if from_index < to_index:
+            # Compose transforms from from_index to to_index-1
+            transforms = []
+            for i in range(from_index, to_index):
+                step_transform = self._pipeline[i].transform
+                if step_transform is None:
+                    raise ValueError(f"No transform defined between frames at indices {i} and {i+1}")
+                transforms.append(step_transform)
+        
+            if len(transforms) == 1:
+                return transforms[0]
+            else:
+                # Compose transforms using the pipe operator
+                result = transforms[0]
+                for t in transforms[1:]:
+                    result = result | t
+                return result
+    
+        # If going backward in the pipeline
+        elif from_index > to_index:
+            # Compose inverse transforms from from_index-1 down to to_index
+            transforms = []
+            for i in range(from_index - 1, to_index - 1, -1):
+                step_transform = self._pipeline[i].transform
+                if step_transform is None:
+                    raise ValueError(f"No transform defined between frames at indices {i} and {i+1}")
+                try:
+                    transforms.append(step_transform.inverse)
+                except NotImplementedError:
+                    raise NotImplementedError(f"Inverse transform not available for step {i}")
+        
+            if len(transforms) == 1:
+                return transforms[0]
+            else:
+                # Compose transforms using the pipe operator
+                result = transforms[0]
+                for t in transforms[1:]:
+                    result = result | t
+                return result
 
     def set_transform(self, from_frame, to_frame, transform):
         """
