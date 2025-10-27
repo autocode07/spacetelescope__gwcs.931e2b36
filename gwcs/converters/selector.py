@@ -14,7 +14,7 @@ from asdf_astropy.converters.transform.core import TransformConverterBase
 __all__ = ['LabelMapperConverter', 'RegionsSelectorConverter']
 
 
-class LabelMapperConverter(TransformConverterBase):
+class LabelMapperConverter():
     tags = ["tag:stsci.edu:gwcs/label_mapper-*"]
     types = ["gwcs.selector.LabelMapperArray", "gwcs.selector.LabelMapperDict",
              "gwcs.selector.LabelMapperRange", "gwcs.selector.LabelMapper"]
