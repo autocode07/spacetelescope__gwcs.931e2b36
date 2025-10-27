@@ -189,54 +189,53 @@ def grid_from_bounding_box(bounding_box, step=1, center=True, selector=None):
     x, y [, z]: ndarray
         Grid of points.
     """
-    def _bbox_to_pixel(bbox):
-        return (np.floor(bbox[0] + 0.5), np.ceil(bbox[1] - 0.5))
-
-    if selector is not None and not isinstance(bounding_box, CompoundBoundingBox):
-        raise ValueError("Cannot use selector with a non-CompoundBoundingBox")
-
+    # Handle CompoundBoundingBox with selector
     if isinstance(bounding_box, CompoundBoundingBox):
         if selector is None:
-            raise ValueError("selector must be set when bounding_box is a CompoundBoundingBox")
-
+            raise ValueError("selector must be provided for CompoundBoundingBox")
         bounding_box = bounding_box[selector]
-
+    
+    # Handle ModelBoundingBox
     if isinstance(bounding_box, ModelBoundingBox):
-        input_names = bounding_box.model.inputs
-
-        # Get tuple of tuples of the bounding box values
-        bounding_box = tuple(
-            tuple(bounding_box[name])
-            for name in input_names
-            if name not in bounding_box.ignored_inputs
-        )
-
-    # 1D case
-    if np.isscalar(bounding_box[0]):
-        nd = 1
-        bounding_box = (bounding_box, )
-    else:
-        nd = len(bounding_box)
-    if center:
-        bb = tuple([_bbox_to_pixel(bb) for bb in bounding_box])
-    else:
-        bb = bounding_box
-
-    step = np.atleast_1d(step)
-    if nd > 1 and len(step) == 1:
-        step = np.repeat(step, nd)
-
-    if len(step) != len(bb):
-        raise ValueError('`step` must be a scalar, or tuple with length '
-                         'matching `bounding_box`')
-
-    slices = []
-    for d, s in zip(bb, step):
-        slices.append(slice(d[0], d[1] + s, s))
-    grid = np.mgrid[slices[::-1]][::-1]
-    if nd == 1:
-        return grid[0]
-    return grid
+        bounding_box = bounding_box.bounding_box()
+    
+    # Ensure step is a tuple/list
+    if np.isscalar(step):
+        step = [step] * len(bounding_box)
+    
+    # Create coordinate arrays for each dimension
+    coords = []
+    for i, (bbox_min, bbox_max) in enumerate(bounding_box):
+        current_step = step[i]
+        
+        if center:
+            # For center=True, use integer steps and round to integers
+            if current_step == 1:
+                # Create integer range from floor(min) to floor(max)
+                start = int(np.floor(bbox_min))
+                end = int(np.floor(bbox_max))
+                coord_array = np.arange(start, end + 1, dtype=float)
+            else:
+                # For non-unit steps with center=True, still start from integer boundary
+                start = int(np.floor(bbox_min))
+                coord_array = np.arange(start, bbox_max + current_step/2, current_step)
+                # Only keep points that are within the bounding box
+                coord_array = coord_array[coord_array <= bbox_max]
+        else:
+            # For center=False, create evenly spaced points
+            coord_array = np.arange(bbox_min, bbox_max + current_step/2, current_step)
+            # Only keep points that are within the bounding box
+            coord_array = coord_array[coord_array <= bbox_max]
+        
+        coords.append(coord_array)
+    
+    # Create meshgrid - note the indexing parameter to match expected output format
+    # The output format from examples shows that the last axis varies fastest for X,
+    # and the first axis varies for Y
+    grids = np.meshgrid(*coords, indexing='ij')
+    
+    # Return as numpy array with shape (n_dims, *grid_shape)
+    return np.array(grids)
 
 
 def wcs_from_points(xy, world_coords, proj_point='center',
