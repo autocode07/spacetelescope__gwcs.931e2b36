@@ -235,26 +235,15 @@ class WCS(GWCSAPIMixin):
         transform : `~astropy.modeling.Model`
             Transform between ``from_frame`` and ``to_frame``.
         """
-        from_name, from_obj = self._get_frame_name(from_frame)
-        to_name, to_obj = self._get_frame_name(to_frame)
-        if not self._pipeline:
-            if from_name != self._input_frame:
-                raise CoordinateFrameError(
-                    "Expected 'from_frame' to be {0}".format(self._input_frame))
-            if to_frame != self._output_frame:
-                raise CoordinateFrameError(
-                    "Expected 'to_frame' to be {0}".format(self._output_frame))
-        try:
-            from_ind = self._get_frame_index(from_name)
-        except ValueError:
-            raise CoordinateFrameError("Frame {0} is not in the available frames".format(from_name))
-        try:
-            to_ind = self._get_frame_index(to_name)
-        except ValueError:
-            raise CoordinateFrameError("Frame {0} is not in the available frames".format(to_name))
-
-        if from_ind + 1 != to_ind:
-            raise ValueError("Frames {0} and {1} are not  in sequence".format(from_name, to_name))
+        from_ind = self._get_frame_index(from_frame)
+        to_ind = self._get_frame_index(to_frame)
+    
+        # Ensure the frames are consecutive in the pipeline
+        if to_ind != from_ind + 1:
+            raise ValueError(f"Frames must be consecutive in the pipeline. "
+                            f"Expected to_frame index {from_ind + 1}, got {to_ind}")
+    
+        # Set the transform on the from_frame step (which connects to to_frame)
         self._pipeline[from_ind].transform = transform
 
     @property
