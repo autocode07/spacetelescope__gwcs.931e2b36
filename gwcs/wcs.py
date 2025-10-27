@@ -1321,11 +1321,7 @@ class WCS(GWCSAPIMixin):
     def unit(self):
         """The unit of the coordinates in the output coordinate system."""
         if self._pipeline:
-            try:
-                #return getattr(self, self._pipeline[-1][0].name).unit
-                return self._pipeline[-1].frame.unit
-            except AttributeError:
-                return None
+            pass
         else:
             return None
 
