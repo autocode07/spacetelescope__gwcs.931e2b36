@@ -752,9 +752,6 @@ class TemporalFrame(CoordinateFrame):
             except AttributeError:
                 pass
 
-    def _default_axis_physical_types(self):
-        return ("time",)
-
     def _convert_to_time(self, dt, *, unit, **kwargs):
         if (not isinstance(dt, time.TimeDelta) and
                 isinstance(dt, time.Time) or
