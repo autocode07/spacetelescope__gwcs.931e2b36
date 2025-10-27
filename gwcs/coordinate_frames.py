@@ -625,20 +625,6 @@ class CelestialFrame(CoordinateFrame):
                          name=name,
                          axis_physical_types=pht)
 
-    def _default_axis_physical_types(self, reference_frame, axes_names):
-        if isinstance(reference_frame, coord.Galactic):
-            return "pos.galactic.lon", "pos.galactic.lat"
-        elif isinstance(reference_frame, (coord.GeocentricTrueEcliptic,
-                                          coord.GCRS,
-                                          coord.PrecessedGeocentric)):
-            return "pos.bodyrc.lon", "pos.bodyrc.lat"
-        elif isinstance(reference_frame, coord.builtin_frames.BaseRADecFrame):
-            return "pos.eq.ra", "pos.eq.dec"
-        elif isinstance(reference_frame, coord.builtin_frames.BaseEclipticFrame):
-            return "pos.ecliptic.lon", "pos.ecliptic.lat"
-        else:
-            return tuple("custom:{}".format(t) for t in axes_names)
-
     @property
     def world_axis_object_classes(self):
         return {'celestial': (
