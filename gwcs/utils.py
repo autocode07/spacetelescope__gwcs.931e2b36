@@ -397,7 +397,7 @@ def fitswcs_linear(header):
                           for i, scale in enumerate(cdelt)]
 
         scaling = functools.reduce(lambda x, y: x & y, scaling_models)
-        wcs_linear = translation | rotation | scaling
+        wcs_linear = translation | scaling
     else:
         wcs_linear = translation | rotation
 
