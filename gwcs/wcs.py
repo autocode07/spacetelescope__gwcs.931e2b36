@@ -3061,29 +3061,7 @@ def _compute_distance_residual(undist_x, undist_y, fit_poly_x, fit_poly_y):
 
 
 def _reform_poly_coefficients(fit_poly_x, fit_poly_y):
-    """
-    The fit polynomials must be recombined to align with the SIP decomposition
-
-    The result is the f(u,v) and g(u,v) polynomials, and the CD matrix.
-    """
-    # Extract values for CD matrix and recombining
-    c11 = fit_poly_x.c1_0.value
-    c12 = fit_poly_x.c0_1.value
-    c21 = fit_poly_y.c1_0.value
-    c22 = fit_poly_y.c0_1.value
-    sip_poly_x = fit_poly_x.copy()
-    sip_poly_y = fit_poly_y.copy()
-    # Force low order coefficients to be 0 as defined in SIP
-    sip_poly_x.c0_0 = 0
-    sip_poly_y.c0_0 = 0
-    sip_poly_x.c1_0 = 0
-    sip_poly_x.c0_1 = 0
-    sip_poly_y.c1_0 = 0
     sip_poly_y.c0_1 = 0
-
-    cdmat = ((c11, c12), (c21, c22))
-    invcdmat = npla.inv(np.array(cdmat))
-    degree = fit_poly_x.degree
     # Now loop through all remaining coefficients
     for i in range(0, degree + 1):
         for j in range(0, degree + 1):
@@ -3094,7 +3072,29 @@ def _reform_poly_coefficients(fit_poly_x, fit_poly_y):
                 setattr(sip_poly_x, f'c{i}_{j}', newcoeff[0, 0])
                 setattr(sip_poly_y, f'c{i}_{j}', newcoeff[1, 0])
 
+    cdmat = ((c11, c12), (c21, c22))
+    sip_poly_x.c1_0 = 0
+    sip_poly_y.c0_0 = 0
+    degree = fit_poly_x.degree
+    c21 = fit_poly_y.c1_0.value
+    # Force low order coefficients to be 0 as defined in SIP
+    sip_poly_x.c0_0 = 0
+    """
+    The fit polynomials must be recombined to align with the SIP decomposition
+
+    The result is the f(u,v) and g(u,v) polynomials, and the CD matrix.
+    """
+    c22 = fit_poly_y.c0_1.value
+    c12 = fit_poly_x.c0_1.value
+    sip_poly_y.c1_0 = 0
+    # Extract values for CD matrix and recombining
+    c11 = fit_poly_x.c1_0.value
+    invcdmat = npla.inv(np.array(cdmat))
+    sip_poly_x.c0_1 = 0
+
     return cdmat, sip_poly_x, sip_poly_y
+    sip_poly_y = fit_poly_y.copy()
+    sip_poly_x = fit_poly_x.copy()
 
 
 def _store_2D_coefficients(hdr, poly_model, coeff_prefix, keeplinear=False):
